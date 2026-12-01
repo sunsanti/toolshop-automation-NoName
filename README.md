@@ -184,3 +184,17 @@ Lịch sử thực hiện:
 4. Soát lần hai: bản fix tự viết đoạn JavaScript (`page.wait_for_function`) để chờ danh sách được sắp xếp, trong khi Toolshop đã có phần tử báo hiệu `sorting_completed` (`HomePage.sorting_completed`, cách mà `test_sort_by_price_orders_products` đang dùng). Đổi sang `expect(home.sorting_completed).to_be_attached()`: test ngắn hơn, chờ đúng sự kiện của ứng dụng, và không có logic sắp xếp thứ hai viết bằng JS cũng cần được kiểm. Chạy 5 lần liên tiếp và chạy song song trên Chromium, Firefox: đều PASSED.
 
 
+## 8. Test chập chờn (flaky)
+
+Nguyên tắc: không dùng `sleep` hay `wait_for_timeout`, mà chờ đúng sự kiện. Kiểm tra: `grep -rn "sleep\|wait_for_timeout" tests pages` không in gì.
+
+| Nguyên nhân flaky | Chỗ xảy ra trong Toolshop | Cách repo xử lý |
+|---|---|---|
+| Bất đồng bộ chồng nhau (race) | Tìm kiếm ngay khi mở trang: danh sách trang chủ về muộn ghi đè kết quả tìm kiếm | `HomePage.open()` chờ response danh sách sản phẩm đầu tiên (`expect_response`) rồi mới trả về |
+| Đọc trang trước khi nó cập nhật | Tìm kiếm, sắp xếp, lọc xong mới vẽ lại lưới | Chờ phần tử báo hiệu của Toolshop: `search_completed`, `sorting_completed`, `filter_completed`, rồi mới đọc dữ liệu |
+| Chờ sai request | Kéo thanh giá phát nhiều request liên tiếp | `HomePage.lower_max_price()` chờ đúng response có giá cuối (`between=price,1,<max>`) |
+| Dữ liệu cố định, dùng lại | Đăng ký và đăng nhập | Email sinh ngẫu nhiên bằng `uuid` cho mỗi lần chạy |
+
+Ví dụ có thật trong Sprint 3: bản test AI đầu tiên (`a6bb120`) đọc tên ngay sau `sort_by()`, nên đọc phải danh sách chưa sắp xếp và đỏ trên PROD. Bản sửa chờ `sorting_completed` (mục 7).
+
+CI chạy với `-n 2 --reruns 1`. `--reruns 1` chỉ để chịu được một lần mạng chập chờn. Test nào lần nào cũng phải chạy lại mới xanh thì coi là lỗi (của test hoặc của ứng dụng), không dựa vào rerun để che đi.
