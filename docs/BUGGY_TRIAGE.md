@@ -3,6 +3,7 @@
 Lượt CI: https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46555051878 (PR #4, nhánh `feature/Quan-sprint3`)
 Kết quả job `buggy`: 13 failed, 17 passed, 1 error. Job `test` (PROD) xanh cả 3 trình duyệt.
 Bằng chứng: artifact `report-buggy` của lượt CI trên (`report-buggy.html`, `test-results/<test>/test-failed-1.png`, `trace.zip`).
+Chạy lại ở máy trên site công khai (02/12/2026, Chromium): PROD 32 passed; BUGGY 12 failed, 19 passed, 1 error. Khác CI đúng một test: `test_footer_github_link_opens_new_tab` xanh trên site BUGGY công khai, chỉ đỏ trên BUGGY dựng bằng Docker ở CI.
 
 ## Cột 1 - Lỗi thật (tính điểm): 6 lỗi
 
@@ -21,7 +22,7 @@ Bằng chứng: artifact `report-buggy` của lượt CI trên (`report-buggy.ht
 |---|---|---|
 | `tests/api/test_carts_api.py::test_cart_add_product_quantity_two_is_stored` (ERROR setup) | Khác môi trường | BUGGY không có API `POST /carts` (404 `Resource not found`) |
 | `tests/ui/test_shop.py::test_account_page_logged_in_shows_user_menu` | Khác môi trường | BUGGY lưu token trong `sessionStorage`, `storage_state` không mang theo nên bị đưa về trang login; menu user cũng đổi `data-test` thành `nav-user-menu` |
-| `tests/ui/test_shop.py::test_footer_github_link_opens_new_tab` | Khác môi trường | Footer bản BUGGY không có link `github.com/testsmith-io` như PROD |
+| `tests/ui/test_shop.py::test_footer_github_link_opens_new_tab` | Khác môi trường | Footer bản BUGGY dựng bằng Docker trên CI không có link `github.com/testsmith-io` như PROD (site BUGGY công khai thì có, test xanh) |
 | `tests/ui/test_shop.py::test_cart_continue_shopping_returns_to_home` | Khác môi trường | Trang giỏ của bản BUGGY không có nút "Continue shopping" (giao diện phiên bản cũ) |
 | `tests/ui/test_shop.py::test_contact_non_empty_attachment_is_rejected` | Khác môi trường | BUGGY dùng luật đính kèm khác ("txt, pdf, jpg, < 500KB", không phải "file phải rỗng"); form còn bị chặn bởi BUG-006 |
 

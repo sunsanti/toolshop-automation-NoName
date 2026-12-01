@@ -1,370 +1,137 @@
-# BÁO CÁO LỖI – SPRINT 3
+# BÁO CÁO LỖI - Toolshop BUGGY (Sprint 3)
 
-**Dự án:** Toolshop Automation Testing  
-**Phạm vi:** So sánh kết quả kiểm thử trên PROD và BUGGY  
-**Môi trường:** Windows 11, Python 3.14, Pytest, Playwright, Chromium (đối với UI test)
+Một lỗi được tính khi: xanh trên PROD, đỏ trên BUGGY, có bằng chứng (ảnh hoặc trace), nêu được kết quả mong đợi và kết quả thực tế. Nhiều test đỏ do cùng một lỗi chỉ tính một lỗi. Cách phân loại toàn bộ test đỏ: [BUGGY_TRIAGE.md](BUGGY_TRIAGE.md).
 
-- PROD giao diện: https://practicesoftwaretesting.com
-- BUGGY giao diện: https://with-bugs.practicesoftwaretesting.com
-- PROD API: https://api.practicesoftwaretesting.com
-- BUGGY API: https://api-with-bugs.practicesoftwaretesting.com
+- **CI:** https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46555051878 (job `buggy`, artifact `report-buggy`)
+- **Chạy lại ở máy:** 02/12/2026, Chromium, cùng một bộ test, không sửa test giữa hai lần chạy:
+  - PROD (https://practicesoftwaretesting.com): **32 passed**
+  - BUGGY (https://with-bugs.practicesoftwaretesting.com, `ROUTE_PREFIX=/#`): **12 failed, 19 passed, 1 error**
 
-## Tóm tắt kết quả
-
-| Mã | Vấn đề được kiểm tra | PROD | BUGGY | Đánh giá |
+| Mã | Chức năng | Tiêu đề | Mức độ | Test phát hiện |
 |---|---|---|---|---|
-| BUG-001 | Tổng tiền từng dòng giỏ hàng bằng 0 | 1 passed | 1 failed | Đã xác minh sai lệch nghiệp vụ |
-| BUG-002 | API tìm kiếm trả về tên không chứa từ khóa | 1 passed | 1 failed | Đã xác minh theo tiêu chí khớp tên; cần đối chiếu đặc tả tìm kiếm |
-| BUG-003 | Nội dung thông báo khi không có kết quả tìm kiếm khác test | Chưa ghi nhận | 1 failed | Chưa xác nhận là lỗi nghiệp vụ; không tính vào tổng |
-| BUG-004 | Request lọc giá thiếu giá tối đa | 1 passed | 1 failed | Đã xác minh qua Network trace |
-| BUG-005 | Đăng nhập trống không có lỗi bắt buộc cho Email | 1 passed | 1 failed | Đã xác minh sai khác về validation |
-| BUG-006 | Form liên hệ báo thiếu Subject | 1 passed | 1 failed | Đã xác minh sai khác; cần đối chiếu ảnh/trace việc chọn Subject |
+| BUG-001 | Giỏ hàng | Cột Total của từng dòng luôn hiện `$00.00` | Cao | `tests/ui/test_shop.py::test_cart_line_price_equals_unit_price_times_quantity` |
+| BUG-002 | Tìm kiếm (API) | `GET /products/search?q=wrench` trả về sản phẩm không chứa "wrench" | Trung bình | `tests/api/test_products_api.py::test_products_search_keyword_returns_only_matching_names[wrench]` |
+| BUG-003 | Danh sách sản phẩm | Không có kết quả thì không hiện "There are no products found." | Thấp | `tests/ui/test_shop.py::test_search_unknown_keyword_shows_no_results_message` |
+| BUG-004 | Lọc theo giá | Kéo thanh giá, request không gửi giá trần | Cao | `tests/ui/test_shop.py::test_price_slider_lower_max_reloads_cheaper_products` |
+| BUG-005 | Đăng nhập | Form trống không hiện lỗi bắt buộc cho Email và Password | Trung bình | `tests/ui/test_shop.py::test_login_empty_form_shows_required_errors` |
+| BUG-006 | Liên hệ | Đã chọn Subject vẫn báo "Subject is required", không gửi được | Cao | `tests/ui/test_shop.py::test_contact_empty_attachment_is_sent` |
 
-**Tổng kết:** Có **5 trường hợp** đã đối chiếu cùng test trên PROD (*passed*) và BUGGY (*failed*): BUG-001, BUG-002, BUG-004, BUG-005 và BUG-006. BUG-003 được ghi nhận để theo dõi nhưng **chưa tính là lỗi thật** vì ứng dụng BUGGY vẫn có thông báo không tìm thấy sản phẩm. Việc chấm điểm lỗi nghiệp vụ phụ thuộc vào đặc tả và bằng chứng thực tế, không chỉ kết quả FAILED.
-
----
-
-## BUG-001: Tổng tiền từng dòng sản phẩm trong giỏ hàng hiển thị sai
-
-**Chức năng:** Giỏ hàng (Shopping Cart)  
-**Trạng thái:** Đã xác minh bằng so sánh PROD/BUGGY  
-**Test:** `tests/ui/test_shop.py::test_cart_line_price_equals_unit_price_times_quantity`
-
-### 1. Mô tả lỗi
-
-Sau khi thêm 2 sản phẩm *Combination Pliers* vào giỏ hàng, phiên bản BUGGY hiển thị **tổng tiền của dòng sản phẩm là $0.00** dù đơn giá và số lượng yêu cầu tổng tiền phải là $28.30. Phạm vi lỗi được ghi nhận ở **tổng tiền từng dòng**, không tự suy ra tổng tiền cả giỏ cũng sai.
-
-### 2. Các bước tái hiện
-
-1. Truy cập https://with-bugs.practicesoftwaretesting.com.
-2. Tìm kiếm và mở sản phẩm **Combination Pliers**.
-3. Chọn số lượng **2**, thêm vào giỏ hàng.
-4. Mở giỏ hàng và quan sát tổng tiền của dòng sản phẩm.
-5. Chạy cùng test trên PROD để đối chiếu.
-
-### 3. Kết quả mong đợi (Expected Result)
-
-Tổng tiền từng dòng = đơn giá × số lượng = **$14.15 × 2 = $28.30**.
-
-### 4. Kết quả thực tế (Actual Result)
-
-- **PROD:** `1 passed`.
-- **BUGGY:** `1 failed`; tổng tiền từng dòng đọc được là **$0.00**.
-
-```text
-AssertionError:
-assert [0.0] == [28.3 ± 2.8e-05]
-```
-
-### 5. Test phát hiện
-
-`tests/ui/test_shop.py::test_cart_line_price_equals_unit_price_times_quantity`
-
-Test lấy đơn giá ở trang chi tiết, thêm 2 sản phẩm và so sánh tổng tiền của dòng với đơn giá nhân số lượng.
-
-### 6. Bằng chứng
-
-![BUG-001 – Tổng tiền từng dòng trong giỏ hàng sai](screenshots/BUG-001.png)
-
-**Ảnh:** `docs/screenshots/BUG-001.png` (ảnh chụp từ lần test BUGGY thất bại).
-
-### 7. Kết luận
-
-Cùng một test chạy xanh trên PROD và đỏ trên BUGGY do tổng tiền dòng sản phẩm không chính xác, ảnh hưởng đến thông tin giá hiển thị cho người mua.
+**Tổng: 6 lỗi thật.** 5 test đỏ còn lại thuộc loại "khác môi trường", không tính (xem [BUGGY_TRIAGE.md](BUGGY_TRIAGE.md)).
 
 ---
 
-## BUG-002: API tìm kiếm trả về tên sản phẩm không khớp từ khóa
+## BUG-001 - Cột Total của từng dòng trong giỏ hàng luôn hiện `$00.00`
 
-**Chức năng:** Tìm kiếm sản phẩm (Product Search API)  
-**Trạng thái:** Đã xác minh theo điều kiện kiểm tra tên; cần đối chiếu đặc tả nếu tìm kiếm hỗ trợ nhiều trường  
-**Test:** `tests/api/test_products_api.py::test_products_search_keyword_returns_only_matching_names[wrench]`
+- **Chức năng:** Giỏ hàng
+- **Môi trường:** https://with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Mở https://with-bugs.practicesoftwaretesting.com.
+  2. Bấm vào sản phẩm **Combination Pliers** (đơn giá $14.15).
+  3. Nhập số lượng **2**, bấm **Add to cart**.
+  4. Bấm biểu tượng giỏ hàng trên menu.
+  5. Xem cột **Total** của dòng Combination Pliers.
+- **Kết quả mong đợi:** Total của dòng = đơn giá × số lượng = $14.15 × 2 = **$28.30** (PROD hiện `$28.30`).
+- **Kết quả thực tế:** Total của dòng hiện **`$00.00`**. Dòng tổng giỏ bên dưới vẫn đúng **`$28.30`**. Lỗi assertion: `assert [0.0] == [28.3 ± 2.8e-05]`.
+- **Test phát hiện:** `tests/ui/test_shop.py::test_cart_line_price_equals_unit_price_times_quantity`
+- **Bằng chứng:** `docs/screenshots/BUG-001.png`, trace trong artifact `report-buggy`
 
-### 1. Mô tả lỗi
+  ![BUG-001](screenshots/BUG-001.png)
 
-Khi tìm kiếm với từ khóa `wrench`, API trên BUGGY trả về cả những sản phẩm có tên không chứa `wrench`, trái với tiêu chí tìm kiếm theo tên đang được kiểm tra.
-
-### 2. Các bước tái hiện
-
-1. Gửi yêu cầu `GET /products/search?q=wrench` đến `https://api-with-bugs.practicesoftwaretesting.com` bằng fixture API của Playwright.
-2. Kiểm tra HTTP status và danh sách sản phẩm trong trường `data`.
-3. Trích xuất trường `name` của từng sản phẩm.
-4. So sánh từng tên với `wrench`, không phân biệt chữ hoa/thường.
-5. Chạy lại cùng test trên API PROD.
-
-### 3. Kết quả mong đợi (Expected Result)
-
-Theo tiêu chí của test, API trả HTTP **200** và mọi tên sản phẩm được trả về đều chứa `wrench`.
-
-### 4. Kết quả thực tế (Actual Result)
-
-Các tên trong phản hồi BUGGY đã ghi nhận:
-
-| Sản phẩm | Có chứa `wrench`? |
-|---|---|
-| Adjustable Wrench | Có |
-| Angled Spanner | Không |
-| Phillips Screwdriver | Không |
-| Circular Saw | Không |
-
-- **PROD:** `1 passed`.
-- **BUGGY:** `1 failed` ở assertion đối chiếu tên sản phẩm.
-
-### 5. Test phát hiện
-
-`tests/api/test_products_api.py::test_products_search_keyword_returns_only_matching_names[wrench]`
-
-### 6. Bằng chứng
-
-![BUG-002 – API tìm kiếm trả về các tên không khớp](screenshots/BUG-002.png)
-
-**Ảnh:** `docs/screenshots/BUG-002.png` (output/assertion của bài test BUGGY).
-
-### 7. Kết luận
-
-Đã xác minh sai khác giữa PROD và BUGGY theo tiêu chí **tên sản phẩm phải chứa từ khóa**. Nếu đặc tả cho phép tìm kiếm cả mô tả hoặc từ đồng nghĩa, cần đối chiếu thêm trước khi kết luận là lỗi nghiệp vụ.
+- **Ghi chú:** cùng lỗi này làm đỏ thêm 2 kịch bản BDD `tests/bdd/test_cart.py::test_cart_line_price_is_unit_price_times_quantity[Combination Pliers-1]` (`[0.0] == [14.15]`) và `[Claw Hammer-3]` (`[0.0] == [34.44]`).
 
 ---
 
-## BUG-003: Thông báo khi tìm kiếm rỗng khác nội dung mà test mong đợi
+## BUG-002 - API tìm kiếm trả về sản phẩm không chứa từ khóa
 
-**Chức năng:** Tìm kiếm và danh sách sản phẩm  
-**Trạng thái:** **Chưa xác nhận là lỗi nghiệp vụ – không tính vào 5 lỗi đã đối chiếu**  
-**Test:** `tests/ui/test_shop.py::test_search_unknown_keyword_shows_no_results_message`
+- **Chức năng:** Tìm kiếm sản phẩm (REST API)
+- **Môi trường:** https://api-with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Gửi `GET https://api-with-bugs.practicesoftwaretesting.com/products/search?q=wrench`.
+  2. Đọc trường `name` của từng sản phẩm trong mảng `data`.
+- **Kết quả mong đợi:** HTTP 200 và mọi tên sản phẩm đều chứa "wrench" (không phân biệt hoa thường). PROD trả về đúng như vậy với cả 4 từ khóa `pliers`, `hammer`, `saw`, `wrench`.
+- **Kết quả thực tế:** HTTP 200, nhưng 3/4 sản phẩm không chứa "wrench": `['Adjustable Wrench', 'Angled Spanner', 'Phillips Screwdriver', 'Circular Saw']`.
+- **Test phát hiện:** `tests/api/test_products_api.py::test_products_search_keyword_returns_only_matching_names[wrench]`
+- **Bằng chứng:** `docs/screenshots/BUG-002.png` (kết quả pytest)
 
-### 1. Mô tả hiện tượng
+  ![BUG-002](screenshots/BUG-002.png)
 
-Test yêu cầu hiển thị chính xác câu `There are no products found.` khi từ khóa tìm kiếm không có kết quả. BUGGY không hiển thị đúng chuỗi đó nhưng vẫn thông báo số lượng sản phẩm bằng 0.
-
-### 2. Các bước tái hiện
-
-1. Truy cập https://with-bugs.practicesoftwaretesting.com.
-2. Tìm `zzz-no-such-tool`.
-3. Quan sát thông báo và kết quả tìm kiếm.
-4. Đối chiếu nội dung hiển thị với assertion của test.
-
-### 3. Kết quả mong đợi (Expected Result)
-
-Theo điều kiện của test: không có sản phẩm và xuất hiện `There are no products found.`.
-
-### 4. Kết quả thực tế (Actual Result)
-
-Giao diện BUGGY cho thấy:
-
-```text
-Searched for: zzz-no-such-tool
-0 products found for 'zzz-no-such-tool'
-```
-
-- **PROD:** chưa có kết quả xác minh được cung cấp cho mục này.
-- **BUGGY:** `1 failed`, với lỗi assertion về chuỗi thông báo mong đợi.
-
-```text
-AssertionError: Locator expected to have text
-'There are no products found.'
-```
-
-### 5. Test phát hiện
-
-`tests/ui/test_shop.py::test_search_unknown_keyword_shows_no_results_message`
-
-### 6. Bằng chứng
-
-![BUG-003 – Giao diện báo không có kết quả tìm kiếm](screenshots/BUG-003.png)
-
-**Ảnh:** `docs/screenshots/BUG-003.png`.
-
-### 7. Kết luận
-
-Hiện chỉ xác nhận được **sự khác biệt về chuỗi thông báo hoặc locator**. Vì BUGGY vẫn thông báo không có sản phẩm, đây chưa phải bằng chứng chắc chắn của lỗi nghiệp vụ. Cần đối chiếu đặc tả và chạy PROD trước khi tính lỗi này.
+- **Ghi chú:** 3 từ khóa còn lại (`pliers`, `hammer`, `saw`) vẫn xanh trên BUGGY, nên lỗi chỉ xảy ra với một số từ khóa.
 
 ---
 
-## BUG-004: Thanh lọc giá gửi request thiếu mức giá tối đa
+## BUG-003 - Không có sản phẩm thì không hiện thông báo "There are no products found."
 
-**Chức năng:** Lọc theo giá (Price Filter)  
-**Trạng thái:** Đã xác minh bằng Network Trace Viewer  
-**Test:** `tests/ui/test_shop.py::test_price_slider_lower_max_reloads_cheaper_products`
+- **Chức năng:** Tìm kiếm và danh sách sản phẩm
+- **Môi trường:** https://with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Mở https://with-bugs.practicesoftwaretesting.com.
+  2. Gõ `zzz-no-such-tool` vào ô Search, bấm **Search**.
+  3. Xem vùng danh sách sản phẩm.
+- **Kết quả mong đợi:** Lưới sản phẩm trống và có dòng **"There are no products found."** (`data-test="no-results"`). PROD hiện cả hai dòng: `0 products found for 'zzz-no-such-tool'` và `There are no products found.`
+- **Kết quả thực tế:** Chỉ có dòng đếm `0 products found for 'zzz-no-such-tool'`. Phần tử `no-results` **không tồn tại trong trang**. Lỗi: `Locator expected to have text 'There are no products found.'`, `Actual value: None`, `element(s) not found`.
+- **Test phát hiện:** `tests/ui/test_shop.py::test_search_unknown_keyword_shows_no_results_message`
+- **Bằng chứng:** `docs/screenshots/BUG-003.png`
 
-### 1. Mô tả lỗi
+  ![BUG-003](screenshots/BUG-003.png)
 
-Khi giảm giới hạn giá trên bằng thanh trượt, request lấy danh sách sản phẩm từ BUGGY không chứa mức giá tối đa đã chọn, làm tham số lọc giá không đầy đủ.
-
-### 2. Các bước tái hiện
-
-1. Truy cập https://with-bugs.practicesoftwaretesting.com.
-2. Chờ danh sách sản phẩm hiển thị.
-3. Đặt focus vào nút bên phải của thanh trượt giá và nhấn **ArrowLeft** 3 lần.
-4. Mở trace của lần chạy test, vào tab **Network**.
-5. Tìm request `/products` ngay sau thao tác thay đổi giá và kiểm tra tham số `between`.
-
-### 3. Kết quả mong đợi (Expected Result)
-
-Giới hạn tối đa sau thao tác là **97**. Request lọc giá phải truyền đủ khoảng giá **1–97**, ví dụ:
-
-```text
-/products?between=price,1,97&page=0
-```
-
-### 4. Kết quả thực tế (Actual Result)
-
-Network trace BUGGY ghi nhận:
-
-```text
-https://api-with-bugs.practicesoftwaretesting.com/products?between=price,1&page=0
-```
-
-Request thiếu giá trị tối đa `97`.
-
-- **PROD:** `1 passed`.
-- **BUGGY:** `1 failed`.
-
-```text
-TimeoutError: Timeout 30000ms exceeded
-while waiting for event "response"
-```
-
-Timeout là biểu hiện của test khi không nhận được response khớp điều kiện đang chờ; lỗi request thiếu giá trị tối đa được đối chiếu độc lập trong Network trace.
-
-### 5. Test phát hiện
-
-`tests/ui/test_shop.py::test_price_slider_lower_max_reloads_cheaper_products`
-
-### 6. Bằng chứng
-
-![BUG-004 – Network request thiếu mức giá tối đa](screenshots/BUG-004.png)
-
-**Ảnh:** `docs/screenshots/BUG-004.png` (ảnh chụp tab Network thể hiện request thực tế).
-
-### 7. Kết luận
-
-Cùng một test chạy xanh trên PROD, đỏ trên BUGGY; Network trace của BUGGY cho thấy request gửi thiếu giới hạn giá tối đa. Đây là sai khác trong chức năng gửi điều kiện lọc theo giá.
+- **Ghi chú:** cùng lỗi này làm đỏ `tests/ui/test_network.py::test_home_with_empty_product_list_shows_no_results`. Test đó giả lập API trả danh sách rỗng ngay ở trang chủ (không qua tìm kiếm), nên không có cả dòng đếm: người dùng thấy một vùng trống, không có thông báo nào.
 
 ---
 
-## BUG-005: Form đăng nhập không hiển thị thông báo Email bắt buộc
+## BUG-004 - Kéo thanh lọc giá, request không gửi giá trần
 
-**Chức năng:** Đăng nhập (Login)  
-**Trạng thái:** Đã đối chiếu PROD/BUGGY  
-**Test:** `tests/ui/test_shop.py::test_login_empty_form_shows_required_errors`
+- **Chức năng:** Lọc theo giá
+- **Môi trường:** https://with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Mở https://with-bugs.practicesoftwaretesting.com, mở DevTools, tab **Network**, lọc `products`.
+  2. Bấm vào nút tròn bên phải của thanh **Price Range** (đang ở 100).
+  3. Nhấn phím **←** 3 lần. Nút hiện **97**.
+  4. Xem các request `/products` vừa phát sinh.
+- **Kết quả mong đợi:** Mỗi lần nhấn gửi một request có khoảng giá đầy đủ, lần cuối là `between=price,1,97`. Danh sách chỉ còn sản phẩm giá ≤ 97. PROD gửi `between: "price,1,99"`, `"price,1,98"`, `"price,1,97"`.
+- **Kết quả thực tế:** Cả 3 request đều là `GET /products?between=price,1&page=0`, **thiếu giá trần**, nên danh sách không lọc theo 97. Test chờ response có `price,1,97` và hết giờ: `TimeoutError: Timeout 30000ms exceeded while waiting for event "response"`.
+- **Test phát hiện:** `tests/ui/test_shop.py::test_price_slider_lower_max_reloads_cheaper_products`
+- **Bằng chứng:** `docs/screenshots/BUG-004.png` (tab Network trong Trace Viewer, URL `products?between=price,1&page=0`)
 
-### 1. Mô tả lỗi
+  ![BUG-004](screenshots/BUG-004.png)
 
-Khi người dùng để trống **Email** và **Password** rồi nhấn **Login**, BUGGY không hiển thị lỗi bắt buộc cho Email mà hiển thị thông báo chung `Invalid email or password`.
-
-### 2. Các bước tái hiện
-
-1. Truy cập https://with-bugs.practicesoftwaretesting.com.
-2. Mở trang **Login**.
-3. Để trống Email và Password.
-4. Nhấn **Login** và quan sát thông báo lỗi.
-
-### 3. Kết quả mong đợi (Expected Result)
-
-Theo test trên PROD, khi gửi form rỗng, hiển thị thông báo kiểm tra dữ liệu:
-
-- `Email is required`
-- `Password is required`
-
-### 4. Kết quả thực tế (Actual Result)
-
-BUGGY hiển thị thông báo chung `Invalid email or password`, không tìm thấy `email-error` với nội dung `Email is required`.
-
-- **PROD:** `1 passed` (sau khi chạy lại, lần trước đó từng timeout khi tải trang).
-- **BUGGY:** `1 failed`.
-
-```text
-AssertionError: Locator expected to contain text 'Email is required'
-Actual value: None
-Error: element(s) not found
-```
-
-Test dừng ở assertion cho Email, nên chưa có kết quả kiểm tra riêng thông báo Password trên BUGGY.
-
-### 5. Test phát hiện
-
-`tests/ui/test_shop.py::test_login_empty_form_shows_required_errors`
-
-### 6. Bằng chứng
-
-![BUG-005 – Form đăng nhập không hiển thị thông báo Email bắt buộc](screenshots/BUG-005.png)
-
-**Ảnh:** `docs/screenshots/BUG-005.png`.
-
-### 7. Kết luận
-
-Cùng một test chạy xanh trên PROD và đỏ trên BUGGY; BUGGY thiếu phản hồi kiểm tra Email bắt buộc mà người dùng cần để sửa dữ liệu đầu vào.
+- **Ghi chú:** không có test đỏ nào khác do lỗi này.
 
 ---
 
-## BUG-006: Form liên hệ báo thiếu Subject dù đã chọn
+## BUG-005 - Đăng nhập với form trống không hiện lỗi bắt buộc
 
-**Chức năng:** Biểu mẫu liên hệ (Contact Form)  
-**Trạng thái:** Đã đối chiếu PROD/BUGGY; cần ảnh/trace thể hiện Subject đã được chọn  
-**Test:** `tests/ui/test_shop.py::test_contact_empty_attachment_is_sent`
+- **Chức năng:** Đăng nhập
+- **Môi trường:** https://with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Mở https://with-bugs.practicesoftwaretesting.com/#/auth/login.
+  2. Để trống Email và Password.
+  3. Bấm **Login**.
+- **Kết quả mong đợi:** Dưới ô Email hiện **"Email is required"**, dưới ô Password hiện **"Password is required"** (PROD hiện đúng hai dòng này và không gửi form).
+- **Kết quả thực tế:** Không có lỗi nào dưới hai ô (`email-error`, `password-error` không tồn tại). Form vẫn được gửi đi và chỉ hiện thông báo chung **"Invalid email or password"**. Lỗi: `Locator expected to contain text 'Email is required'`, `Actual value: None`, `element(s) not found`.
+- **Test phát hiện:** `tests/ui/test_shop.py::test_login_empty_form_shows_required_errors`
+- **Bằng chứng:** `docs/screenshots/BUG-005.png`
 
-### 1. Mô tả lỗi
+  ![BUG-005](screenshots/BUG-005.png)
 
-Theo thao tác trong test, người dùng đã điền form liên hệ, chọn Subject là `Customer service`, đính kèm tệp `empty.txt` dung lượng 0 byte và gửi. BUGGY trả về `Subject is required` thay vì thông báo gửi thành công.
-
-### 2. Các bước tái hiện
-
-1. Truy cập https://with-bugs.practicesoftwaretesting.com và mở trang **Contact**.
-2. Điền các trường bắt buộc theo test.
-3. Chọn Subject `Customer service`.
-4. Đính kèm `empty.txt` (0 byte).
-5. Nhấn **Submit**, kiểm tra thông báo sau khi gửi.
-
-### 3. Kết quả mong đợi (Expected Result)
-
-Biểu mẫu hợp lệ được xử lý và hiển thị:
-
-```text
-Thanks for your message!
-```
-
-### 4. Kết quả thực tế (Actual Result)
-
-BUGGY hiển thị:
-
-```text
-Subject is required
-```
-
-- **PROD:** `1 passed`.
-- **BUGGY:** `1 failed`.
-
-```text
-AssertionError:
-Locator expected to contain text 'Thanks for your message!'
-Actual value: Subject is required
-```
-
-### 5. Test phát hiện
-
-`tests/ui/test_shop.py::test_contact_empty_attachment_is_sent`
-
-### 6. Bằng chứng
-
-![BUG-006 – Form liên hệ báo thiếu Subject](screenshots/BUG-006.png)
-
-**Ảnh:** `docs/screenshots/BUG-006.png`. Để khẳng định nguyên nhân, kiểm tra thêm ảnh hoặc trace cho thấy Subject hiển thị `Customer service` trước khi nhấn Submit.
-
-### 7. Kết luận
-
-Đã ghi nhận cùng test chạy thành công trên PROD và thất bại trên BUGGY. Nếu bằng chứng xác nhận Subject đã được chọn đúng, phản hồi `Subject is required` là lỗi validation của biểu mẫu.
+- **Ghi chú:** test dừng ở assertion đầu tiên (Email). Khi tái hiện bằng tay, lỗi của Password cũng không hiện.
 
 ---
 
-## Kiểm tra bằng chứng trước khi nộp
+## BUG-006 - Đã chọn Subject vẫn báo "Subject is required", không gửi được form liên hệ
 
-Các file ảnh được dùng theo đường dẫn tương đối của Markdown:
+- **Chức năng:** Form liên hệ
+- **Môi trường:** https://with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Mở https://with-bugs.practicesoftwaretesting.com/#/contact.
+  2. Nhập First name `QA`, Last name `Bot`, Email `qa@example.com`.
+  3. Chọn Subject **Customer service**.
+  4. Nhập Message `Automated test message, long enough to pass validation.`
+  5. Bấm **Send**.
+- **Kết quả mong đợi:** Form được gửi và hiện **"Thanks for your message! We will contact you shortly."** (như PROD).
+- **Kết quả thực tế:** Ô Subject vẫn hiện **Customer service** (giá trị `customer-service`), nhưng ngay dưới ô báo **"Subject is required"** và form không được gửi. Lỗi: `Locator expected to contain text 'Thanks for your message!'`, `Actual value: Subject is required`.
+- **Test phát hiện:** `tests/ui/test_shop.py::test_contact_empty_attachment_is_sent`
+- **Bằng chứng:** `docs/screenshots/BUG-006.png` (thấy cả ô Subject đã chọn và thông báo lỗi)
 
-- `docs/screenshots/BUG-001.png`
-- `docs/screenshots/BUG-002.png`
-- `docs/screenshots/BUG-003.png`
-- `docs/screenshots/BUG-004.png`
-- `docs/screenshots/BUG-005.png`
-- `docs/screenshots/BUG-006.png`
+  ![BUG-006](screenshots/BUG-006.png)
 
-**Chú ý:** Chỉ xác nhận được tên và đường dẫn theo thông tin cung cấp; cần mở `BUG_REPORT.md` ở Markdown Preview để kiểm tra ảnh thực tế hiển thị đúng lỗi và không trùng ảnh. Không commit `.env`, token, `test-results/` hoặc `report.html`.
+- **Ghi chú:** lỗi xảy ra cả khi không đính kèm tệp, nên không liên quan tới tệp đính kèm. `test_contact_non_empty_attachment_is_rejected` cũng đỏ, nhưng được xếp vào "khác môi trường" vì BUGGY dùng luật đính kèm khác ("txt, pdf, jpg, < 500KB").

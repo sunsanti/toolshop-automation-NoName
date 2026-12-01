@@ -5,7 +5,7 @@
 Dự án tự động hóa kiểm thử website **Practice Software Testing (Toolshop)** bằng **Python, Pytest và Playwright**. Bộ kiểm thử gồm UI, REST API, network mocking, BDD và quy trình CI/CD trên GitHub Actions. Sprint 3 tập trung chạy bộ test trên hai phiên bản **PROD** và **BUGGY**, thu thập bằng chứng lỗi và kiểm chứng test được AI hỗ trợ tạo ra.
 
 
-## Phân công thành viên
+## 1. Phân công thành viên
 
 | Thành viên | Nhiệm vụ phụ trách | Sản phẩm / Bằng chứng |
 |---|---|---|
@@ -102,11 +102,15 @@ python -m playwright show-trace "duong-dan-den-trace.zip"
 
 ## 4. Bảng test case
 
-> Bảng dưới mô tả các test đã đối chiếu được từ mã nguồn và quá trình thực hiện Sprint 3. **Trước khi nộp**, nhóm nên bổ sung các kịch bản BDD/GitHub API và những test khác hiện có để bảng phản ánh toàn bộ suite.
+Bộ test gồm 32 test (đếm bằng `pytest --collect-only`, Chromium).
 
 | ID | Chức năng | Mô tả | Các bước | Dữ liệu | Kết quả mong đợi |
 |---|---|---|---|---|---|
-| TC-UI-01 | Tìm kiếm | Kiểm tra trạng thái không có kết quả | Mở trang chủ → nhập từ khóa → tìm kiếm | `zzz-no-such-tool` | 0 thẻ sản phẩm; thông báo không có kết quả theo đặc tả |
+| TC-SMK-01 | Tìm kiếm | Tìm theo từ khóa | Mở trang chủ → nhập từ khóa → Search | `pliers` | Có sản phẩm; mọi tên chứa "pliers" |
+| TC-SMK-02 | Giỏ hàng | Thêm sản phẩm vào giỏ | Mở Claw Hammer → số lượng 3 → Add to cart | `Claw Hammer`, `3` | Badge giỏ hàng hiện `3` |
+| TC-SMK-03 | Đăng nhập | Email không tồn tại | Mở Login → nhập email ngẫu nhiên → Login | Email có uuid, `WrongPass123!` | Hiện `Invalid email or password`; vẫn ở `/auth/login` |
+| TC-SMK-04 | Liên hệ | Gửi form trống | Mở Contact → bấm Send | Form trống | Hiện `Subject is required` và `Message is required` |
+| TC-UI-01 | Tìm kiếm | Kiểm tra trạng thái không có kết quả | Mở trang chủ → nhập từ khóa → tìm kiếm | `zzz-no-such-tool` | 0 thẻ sản phẩm; hiện `There are no products found.` |
 | TC-UI-02 | Sắp xếp giá | Thứ tự sản phẩm theo giá | Chọn tăng dần/giảm dần → đọc giá các sản phẩm | `price,asc`; `price,desc` | Giá tăng dần hoặc giảm dần đúng lựa chọn |
 | TC-UI-03 | Lọc giá | Điều chỉnh giá tối đa | Giảm nút slider tối đa 3 bước → kiểm tra request và giá | Từ 100 về 97 | Request chứa khoảng giá; sản phẩm không vượt quá 97 |
 | TC-UI-04 | Lọc danh mục | Kiểm tra bộ lọc Hammer | Chọn checkbox Hammer → đọc tên sản phẩm | `Hammer` | Tên sản phẩm khớp điều kiện test |
@@ -119,7 +123,7 @@ python -m playwright show-trace "duong-dan-den-trace.zip"
 | TC-UI-11 | Liên hệ | Từ chối tệp có nội dung | Điền form → chọn subject → tải `notes.txt` → Submit | Tệp có chữ `hello` | Hiện `File should be empty.` |
 | TC-UI-12 | Liên kết ngoài | Mở liên kết GitHub | Mở trang chủ → click footer GitHub | Footer link | Mở tab mới đúng URL GitHub |
 | TC-UI-13 | Network | Trang vẫn hoạt động khi chặn ảnh | Chặn request ảnh bằng route → tải trang | Image route aborted | Tên sản phẩm vẫn hiển thị |
-| TC-UI-14 | Mock API | Empty-state khi API rỗng | Mock danh sách sản phẩm với `data: []` → tải trang | JSON `data: []` | Hiện thông báo rỗng và 0 thẻ sản phẩm |
+| TC-UI-14 | Mock API | Empty-state khi API rỗng | Mock danh sách sản phẩm với `data: []` → tải trang | JSON `data: []` | Hiện `There are no products found.` và 0 thẻ sản phẩm |
 | TC-UI-15 | AI test: A–Z | Sắp xếp tên tăng dần | Chọn `name,asc` → chờ hoàn tất → đọc tên | `name,asc` | Danh sách tên theo A–Z |
 | TC-API-01 | Danh sách sản phẩm | Hợp đồng dữ liệu và phân trang | GET `/products` → xác nhận status và JSON | `page=1` | HTTP 200; đủ pagination và thuộc tính hợp lệ |
 | TC-API-02 | API tìm kiếm | Lọc tên theo từ khóa | GET `/products/search` → đối chiếu tên | `data/search_keywords.json` | HTTP 200; tên đáp ứng tiêu chí test |
@@ -128,8 +132,9 @@ python -m playwright show-trace "duong-dan-den-trace.zip"
 | TC-API-05 | Đăng ký | Kiểm tra body đăng ký rỗng | POST `/users/register` với body `{}` | `{}` | HTTP 422; có lỗi email và password |
 | TC-API-06 | Người dùng | Truy cập profile với token | Đăng ký/đăng nhập → GET `/users/me` | Token hợp lệ | HTTP 200; email đúng tài khoản |
 | TC-API-07 | API giỏ hàng | Lưu sản phẩm và số lượng | Tạo cart → POST item quantity 2 → GET cart | Product đầu tiên; quantity 2 | Cart có 1 item đúng ID và số lượng |
+| TC-BDD-01 | Giỏ hàng (BDD) | Thành tiền dòng = đơn giá × số lượng | `tests/bdd/features/cart.feature`: mở sản phẩm → thêm vào giỏ → vào giỏ | `Combination Pliers, 1`; `Claw Hammer, 3` | 1 dòng đúng sản phẩm; thành tiền dòng đúng; tổng giỏ = tổng các dòng |
 
-Các test tương ứng nằm tại `tests/ui/test_shop.py`, `tests/ui/test_network.py`, `tests/ui/test_ai_sort.py` và `tests/api/`.
+Các test tương ứng nằm tại `tests/ui/test_smoke.py`, `tests/ui/test_shop.py`, `tests/ui/test_network.py`, `tests/ui/test_ai_sort.py`, `tests/api/` và `tests/bdd/`.
 
 ## 5. Kết quả CI/CD
 
@@ -147,18 +152,18 @@ Workflow: [GitHub Actions – CI](https://github.com/sunsanti/toolshop-automatio
 
 ![Ảnh Playwright Trace Viewer](docs/screenshots/trace-viewer.png)
 
-> Hai ảnh trên được README cũ liên kết sẵn. Kiểm tra chúng tồn tại trong `docs/screenshots/` và đúng lượt CI/trace của nhóm trước khi nộp.
-
 ## 6. Kết quả đối chiếu PROD và BUGGY
+
+Cùng một bộ test, không sửa test giữa hai lần chạy (Chromium, 02/12/2026): PROD **32 passed**; BUGGY **12 failed, 19 passed, 1 error**. Mỗi test đỏ được phân loại trong [docs/BUGGY_TRIAGE.md](docs/BUGGY_TRIAGE.md): **6 lỗi thật**, 5 test đỏ do khác môi trường (không tính).
 
 | Mã | Hiện tượng | PROD | BUGGY | Phân loại |
 |---|---|---|---|---|
-| BUG-001 | Sai tổng tiền từng dòng trong giỏ hàng | PASSED | FAILED | Đã xác minh |
-| BUG-002 | Kết quả API tìm kiếm không khớp tiêu chí lọc theo tên | PASSED | FAILED | Đã đối chiếu; cần chú ý phạm vi đặc tả tìm kiếm |
-| BUG-003 | Câu thông báo khi tìm kiếm không có kết quả khác assertion | Chưa ghi nhận | FAILED | **Chưa xác nhận lỗi nghiệp vụ; không tính là lỗi thật** |
-| BUG-004 | Request lọc giá thiếu giá tối đa | PASSED | FAILED | Đã xác minh qua trace |
-| BUG-005 | Email rỗng không hiện lỗi bắt buộc | PASSED | FAILED | Đã xác minh bằng test |
-| BUG-006 | Form contact báo `Subject is required` | PASSED | FAILED | Đã đối chiếu; cần bảo đảm ảnh/trace thể hiện Subject được chọn |
+| BUG-001 | Cột Total từng dòng trong giỏ luôn `$00.00` | PASSED | FAILED | Lỗi thật |
+| BUG-002 | API tìm `wrench` trả về sản phẩm không chứa "wrench" | PASSED | FAILED | Lỗi thật |
+| BUG-003 | Không có sản phẩm thì không hiện `There are no products found.` | PASSED | FAILED | Lỗi thật |
+| BUG-004 | Request lọc giá thiếu giá trần (`between=price,1`) | PASSED | FAILED | Lỗi thật |
+| BUG-005 | Form đăng nhập trống không hiện lỗi bắt buộc | PASSED | FAILED | Lỗi thật |
+| BUG-006 | Đã chọn Subject vẫn báo `Subject is required` | PASSED | FAILED | Lỗi thật |
 
 Chi tiết từng lỗi, bước tái hiện và ảnh minh chứng: **[docs/BUG_REPORT.md](docs/BUG_REPORT.md)**.
 
@@ -168,14 +173,12 @@ Chi tiết từng lỗi, bước tái hiện và ảnh minh chứng: **[docs/BUG
 
 | Test | AI viết gì | Sai/thiếu ở đâu | Người thực hiện sửa gì | Commit |
 |---|---|---|---|---|
-| Sắp xếp tên A–Z | AI tạo test chọn `name,asc`, đọc tên sản phẩm, so sánh với `sorted(names)` | Bản draft đọc dữ liệu ngay sau `sort_by()` mà chưa chờ UI cập nhật; thực tế **FAILED trên PROD** | Kiểm tra dropdown `name,asc`, chờ danh sách đạt điều kiện sắp xếp, yêu cầu ít nhất 2 sản phẩm, cải thiện thông báo assertion; chạy lại **PASSED trên PROD** | AI draft: [`a6bb120`](https://github.com/sunsanti/toolshop-automation-NoName/commit/a6bb120); review/fix: [`32fdcec`](https://github.com/sunsanti/toolshop-automation-NoName/commit/32fdcec) |
+| Sắp xếp tên A–Z | AI tạo test chọn `name,asc`, đọc tên sản phẩm, so sánh với `sorted(names)` | Bản draft đọc dữ liệu ngay sau `sort_by()` mà chưa chờ UI cập nhật (`all_inner_texts()` không chờ), nên đọc phải danh sách cũ; thực tế **FAILED trên PROD**. `sorted()` mặc định phân biệt hoa thường | Kiểm tra dropdown đã là `name,asc`, chờ danh sách đạt điều kiện sắp xếp (không dùng `sleep`), yêu cầu ít nhất 2 sản phẩm, so sánh không phân biệt hoa thường (`str.casefold`), thông báo assertion in ra danh sách tên; chạy lại **PASSED trên PROD** | AI draft: [`a6bb120`](https://github.com/sunsanti/toolshop-automation-NoName/commit/a6bb120); review/fix: [`32fdcec`](https://github.com/sunsanti/toolshop-automation-NoName/commit/32fdcec) |
 
 Lịch sử thực hiện:
 
-1. Commit `a6bb120` giữ nguyên bản test AI đầu tiên, đã chạy và ghi nhận FAILED (`Combination Pliers` xuất hiện trước `Bolt Cutters`).
+1. Commit `a6bb120` giữ nguyên bản test AI đầu tiên, đã chạy và ghi nhận FAILED (`Combination Pliers` xuất hiện trước `Bolt Cutters`, tức là đọc phải danh sách chưa sắp xếp).
 2. Commit `32fdcec` lưu bản review/fix.
 3. Chạy lại bản sửa trên PROD và xác nhận PASSED.
-
-> Các liên kết commit chỉ mở được khi đã push nhánh chứa các commit lên GitHub.
 
 
