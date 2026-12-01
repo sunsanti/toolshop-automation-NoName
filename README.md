@@ -154,7 +154,7 @@ Workflow: [GitHub Actions – CI](https://github.com/sunsanti/toolshop-automatio
 
 ## 6. Kết quả đối chiếu PROD và BUGGY
 
-Cùng một bộ test, không sửa test giữa hai lần chạy (Chromium, 02/12/2026): PROD **32 passed**; BUGGY **13 failed, 18 passed, 1 error**. Mỗi test đỏ được phân loại trong [docs/BUGGY_TRIAGE.md](docs/BUGGY_TRIAGE.md): **7 lỗi thật**, 5 test đỏ do khác môi trường (không tính).
+Cùng một bộ test, không sửa test giữa hai lần chạy (Chromium, 02/12/2026): PROD **32 passed**; BUGGY **13 failed, 18 passed, 1 error**. Trên CI (Toolshop dựng bằng Docker, [lượt chạy](https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46703567891)): PROD xanh cả 3 trình duyệt; BUGGY **14 failed, 17 passed, 1 error** (thêm test footer GitHub, khác môi trường). Mỗi test đỏ được phân loại trong [docs/BUGGY_TRIAGE.md](docs/BUGGY_TRIAGE.md): **7 lỗi thật**, 5 test đỏ do khác môi trường (không tính).
 
 | Mã | Hiện tượng | PROD | BUGGY | Phân loại |
 |---|---|---|---|---|

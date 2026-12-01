@@ -2,7 +2,7 @@
 
 Một lỗi được tính khi: xanh trên PROD, đỏ trên BUGGY, có bằng chứng (ảnh hoặc trace), nêu được kết quả mong đợi và kết quả thực tế. Nhiều test đỏ do cùng một lỗi chỉ tính một lỗi. Cách phân loại toàn bộ test đỏ: [BUGGY_TRIAGE.md](BUGGY_TRIAGE.md).
 
-- **CI:** https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46555051878 (job `buggy`, artifact `report-buggy`)
+- **CI:** https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46703567891 (job `buggy`: 14 failed, 17 passed, 1 error; job `test` PROD xanh trên Chromium, Firefox, WebKit; artifact `report-buggy`)
 - **Chạy lại ở máy:** 02/12/2026, Chromium, cùng một bộ test, không sửa test giữa hai lần chạy:
   - PROD (https://practicesoftwaretesting.com): **32 passed**
   - BUGGY (https://with-bugs.practicesoftwaretesting.com, `ROUTE_PREFIX=/#`): **13 failed, 18 passed, 1 error** (sau khi siết assertion thông báo thêm giỏ hàng, xem BUG-007)

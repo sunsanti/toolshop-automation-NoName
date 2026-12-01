@@ -1,7 +1,7 @@
 # Phân loại test đỏ trên BUGGY (Sprint 3, bước 2)
 
-Lượt CI: https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46555051878 (PR #4, nhánh `feature/Quan-sprint3`)
-Kết quả job `buggy`: 13 failed, 17 passed, 1 error. Job `test` (PROD) xanh cả 3 trình duyệt.
+Lượt CI: https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46703567891 (PR #4, nhánh `feature/Quan-sprint3`, commit `596cbba`)
+Kết quả job `buggy`: 14 failed, 17 passed, 1 error (lượt đầu `46555051878`, trước khi siết assertion ở BUG-007: 13 failed). Job `test` (PROD) xanh cả 3 trình duyệt.
 Bằng chứng: artifact `report-buggy` của lượt CI trên (`report-buggy.html`, `test-results/<test>/test-failed-1.png`, `trace.zip`).
 Chạy lại ở máy trên site công khai (02/12/2026, Chromium): PROD 32 passed; BUGGY 12 failed, 19 passed, 1 error (13 failed, 18 passed sau khi siết assertion ở BUG-007). Khác CI đúng một test: `test_footer_github_link_opens_new_tab` xanh trên site BUGGY công khai, chỉ đỏ trên BUGGY dựng bằng Docker ở CI.
 
