@@ -181,5 +181,6 @@ Lịch sử thực hiện:
 1. Commit `a6bb120` giữ nguyên bản test AI đầu tiên, đã chạy và ghi nhận FAILED (`Combination Pliers` xuất hiện trước `Bolt Cutters`, tức là đọc phải danh sách chưa sắp xếp).
 2. Commit `32fdcec` lưu bản review/fix.
 3. Chạy lại bản sửa trên PROD và xác nhận PASSED.
+4. Soát lần hai: bản fix tự viết đoạn JavaScript (`page.wait_for_function`) để chờ danh sách được sắp xếp, trong khi Toolshop đã có phần tử báo hiệu `sorting_completed` (`HomePage.sorting_completed`, cách mà `test_sort_by_price_orders_products` đang dùng). Đổi sang `expect(home.sorting_completed).to_be_attached()`: test ngắn hơn, chờ đúng sự kiện của ứng dụng, và không có logic sắp xếp thứ hai viết bằng JS cũng cần được kiểm. Chạy 5 lần liên tiếp và chạy song song trên Chromium, Firefox: đều PASSED.
 
 
