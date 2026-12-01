@@ -7,4 +7,5 @@ playwright-report/
 report*.html
 .env
 .vscode/mcp.json
-docs/
+# Personal study notes only; docs/BUG_REPORT.md and docs/screenshots/ must be committed.
+docs/hoc-*.md
