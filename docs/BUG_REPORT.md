@@ -5,7 +5,7 @@ Một lỗi được tính khi: xanh trên PROD, đỏ trên BUGGY, có bằng c
 - **CI:** https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46555051878 (job `buggy`, artifact `report-buggy`)
 - **Chạy lại ở máy:** 02/12/2026, Chromium, cùng một bộ test, không sửa test giữa hai lần chạy:
   - PROD (https://practicesoftwaretesting.com): **32 passed**
-  - BUGGY (https://with-bugs.practicesoftwaretesting.com, `ROUTE_PREFIX=/#`): **12 failed, 19 passed, 1 error**
+  - BUGGY (https://with-bugs.practicesoftwaretesting.com, `ROUTE_PREFIX=/#`): **13 failed, 18 passed, 1 error** (sau khi siết assertion thông báo thêm giỏ hàng, xem BUG-007)
 
 | Mã | Chức năng | Tiêu đề | Mức độ | Test phát hiện |
 |---|---|---|---|---|
@@ -15,8 +15,9 @@ Một lỗi được tính khi: xanh trên PROD, đỏ trên BUGGY, có bằng c
 | BUG-004 | Lọc theo giá | Kéo thanh giá, request không gửi giá trần | Cao | `tests/ui/test_shop.py::test_price_slider_lower_max_reloads_cheaper_products` |
 | BUG-005 | Đăng nhập | Form trống không hiện lỗi bắt buộc cho Email và Password | Trung bình | `tests/ui/test_shop.py::test_login_empty_form_shows_required_errors` |
 | BUG-006 | Liên hệ | Đã chọn Subject vẫn báo "Subject is required", không gửi được | Cao | `tests/ui/test_shop.py::test_contact_empty_attachment_is_sent` |
+| BUG-007 | Giỏ hàng | Thêm vào giỏ thành công nhưng báo "Oeps, something went wrong." | Trung bình | `tests/ui/test_smoke.py::test_add_claw_hammer_to_cart` |
 
-**Tổng: 6 lỗi thật.** 5 test đỏ còn lại thuộc loại "khác môi trường", không tính (xem [BUGGY_TRIAGE.md](BUGGY_TRIAGE.md)).
+**Tổng: 7 lỗi thật.** 5 test đỏ còn lại thuộc loại "khác môi trường", không tính (xem [BUGGY_TRIAGE.md](BUGGY_TRIAGE.md)).
 
 ---
 
@@ -135,3 +136,23 @@ Một lỗi được tính khi: xanh trên PROD, đỏ trên BUGGY, có bằng c
   ![BUG-006](screenshots/BUG-006.png)
 
 - **Ghi chú:** lỗi xảy ra cả khi không đính kèm tệp, nên không liên quan tới tệp đính kèm. `test_contact_non_empty_attachment_is_rejected` cũng đỏ, nhưng được xếp vào "khác môi trường" vì BUGGY dùng luật đính kèm khác ("txt, pdf, jpg, < 500KB").
+
+---
+
+## BUG-007 - Thêm vào giỏ thành công nhưng hiện thông báo lỗi "Oeps, something went wrong."
+
+- **Chức năng:** Giỏ hàng (trang chi tiết sản phẩm)
+- **Môi trường:** https://with-bugs.practicesoftwaretesting.com (xanh trên PROD)
+- **Các bước tái hiện:**
+  1. Mở https://with-bugs.practicesoftwaretesting.com.
+  2. Bấm vào sản phẩm **Claw Hammer**.
+  3. Nhập số lượng **3**, bấm **Add to cart**.
+  4. Xem thông báo hiện ở góc trên bên phải và số trên biểu tượng giỏ hàng.
+- **Kết quả mong đợi:** Thông báo thành công **"Product added to shopping cart."** (như PROD) và badge giỏ hàng hiện **3**.
+- **Kết quả thực tế:** Badge giỏ hàng vẫn tăng lên **3** (sản phẩm đã vào giỏ), nhưng thông báo là **"Oeps, something went wrong."** trên nền đỏ (`ngb-toast`, class `bg-danger`), rồi tự tắt. Người dùng được báo lỗi dù thao tác đã thành công. Lỗi: `Locator expected to have text 'Product added to shopping cart.'`, trong log có `unexpected value " Oeps, something went wrong. "`.
+- **Test phát hiện:** `tests/ui/test_smoke.py::test_add_claw_hammer_to_cart`
+- **Bằng chứng:** `docs/screenshots/BUG-007.png` (thấy toast lỗi và badge giỏ hàng)
+
+  ![BUG-007](screenshots/BUG-007.png)
+
+- **Ghi chú:** trước đây test chỉ kiểm badge nên vẫn xanh trên BUGGY. Lỗi được bắt sau khi siết assertion để kiểm nội dung thông báo (bài đọc buổi 4, mục 4.4). Ảnh BUG-001 cũng thấy cùng thông báo này.

@@ -107,7 +107,7 @@ Bộ test gồm 32 test (đếm bằng `pytest --collect-only`, Chromium).
 | ID | Chức năng | Mô tả | Các bước | Dữ liệu | Kết quả mong đợi |
 |---|---|---|---|---|---|
 | TC-SMK-01 | Tìm kiếm | Tìm theo từ khóa | Mở trang chủ → nhập từ khóa → Search | `pliers` | Có sản phẩm; mọi tên chứa "pliers" |
-| TC-SMK-02 | Giỏ hàng | Thêm sản phẩm vào giỏ | Mở Claw Hammer → số lượng 3 → Add to cart | `Claw Hammer`, `3` | Badge giỏ hàng hiện `3` |
+| TC-SMK-02 | Giỏ hàng | Thêm sản phẩm vào giỏ | Mở Claw Hammer → số lượng 3 → Add to cart | `Claw Hammer`, `3` | Hiện `Product added to shopping cart.`; badge giỏ hàng hiện `3` |
 | TC-SMK-03 | Đăng nhập | Email không tồn tại | Mở Login → nhập email ngẫu nhiên → Login | Email có uuid, `WrongPass123!` | Hiện `Invalid email or password`; vẫn ở `/auth/login` |
 | TC-SMK-04 | Liên hệ | Gửi form trống | Mở Contact → bấm Send | Form trống | Hiện `Subject is required` và `Message is required` |
 | TC-UI-01 | Tìm kiếm | Kiểm tra trạng thái không có kết quả | Mở trang chủ → nhập từ khóa → tìm kiếm | `zzz-no-such-tool` | 0 thẻ sản phẩm; hiện `There are no products found.` |
@@ -154,7 +154,7 @@ Workflow: [GitHub Actions – CI](https://github.com/sunsanti/toolshop-automatio
 
 ## 6. Kết quả đối chiếu PROD và BUGGY
 
-Cùng một bộ test, không sửa test giữa hai lần chạy (Chromium, 02/12/2026): PROD **32 passed**; BUGGY **12 failed, 19 passed, 1 error**. Mỗi test đỏ được phân loại trong [docs/BUGGY_TRIAGE.md](docs/BUGGY_TRIAGE.md): **6 lỗi thật**, 5 test đỏ do khác môi trường (không tính).
+Cùng một bộ test, không sửa test giữa hai lần chạy (Chromium, 02/12/2026): PROD **32 passed**; BUGGY **13 failed, 18 passed, 1 error**. Mỗi test đỏ được phân loại trong [docs/BUGGY_TRIAGE.md](docs/BUGGY_TRIAGE.md): **7 lỗi thật**, 5 test đỏ do khác môi trường (không tính).
 
 | Mã | Hiện tượng | PROD | BUGGY | Phân loại |
 |---|---|---|---|---|
@@ -164,6 +164,7 @@ Cùng một bộ test, không sửa test giữa hai lần chạy (Chromium, 02/1
 | BUG-004 | Request lọc giá thiếu giá trần (`between=price,1`) | PASSED | FAILED | Lỗi thật |
 | BUG-005 | Form đăng nhập trống không hiện lỗi bắt buộc | PASSED | FAILED | Lỗi thật |
 | BUG-006 | Đã chọn Subject vẫn báo `Subject is required` | PASSED | FAILED | Lỗi thật |
+| BUG-007 | Thêm vào giỏ thành công nhưng báo `Oeps, something went wrong.` | PASSED | FAILED | Lỗi thật (bắt được sau khi siết assertion) |
 
 Chi tiết từng lỗi, bước tái hiện và ảnh minh chứng: **[docs/BUG_REPORT.md](docs/BUG_REPORT.md)**.
 

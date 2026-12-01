@@ -3,9 +3,9 @@
 Lượt CI: https://github.com/sunsanti/toolshop-automation-NoName/actions/runs/46555051878 (PR #4, nhánh `feature/Quan-sprint3`)
 Kết quả job `buggy`: 13 failed, 17 passed, 1 error. Job `test` (PROD) xanh cả 3 trình duyệt.
 Bằng chứng: artifact `report-buggy` của lượt CI trên (`report-buggy.html`, `test-results/<test>/test-failed-1.png`, `trace.zip`).
-Chạy lại ở máy trên site công khai (02/12/2026, Chromium): PROD 32 passed; BUGGY 12 failed, 19 passed, 1 error. Khác CI đúng một test: `test_footer_github_link_opens_new_tab` xanh trên site BUGGY công khai, chỉ đỏ trên BUGGY dựng bằng Docker ở CI.
+Chạy lại ở máy trên site công khai (02/12/2026, Chromium): PROD 32 passed; BUGGY 12 failed, 19 passed, 1 error (13 failed, 18 passed sau khi siết assertion ở BUG-007). Khác CI đúng một test: `test_footer_github_link_opens_new_tab` xanh trên site BUGGY công khai, chỉ đỏ trên BUGGY dựng bằng Docker ở CI.
 
-## Cột 1 - Lỗi thật (tính điểm): 6 lỗi
+## Cột 1 - Lỗi thật (tính điểm): 7 lỗi
 
 | Mã | Chức năng | Lỗi | Test phát hiện | Bằng chứng (thực tế) |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Chạy lại ở máy trên site công khai (02/12/2026, Chromium): PROD 32 pass
 | BUG-004 | Lọc theo giá | Kéo nút phải của thanh giá xuống 97, request không gửi giá trần | `tests/ui/test_shop.py::test_price_slider_lower_max_reloads_cheaper_products` | Request thực tế `GET /products?between=price,1&page=0` (mong đợi `between=price,1,97`) |
 | BUG-005 | Đăng nhập | Bấm Login với form trống không hiện lỗi bắt buộc | `tests/ui/test_shop.py::test_login_empty_form_shows_required_errors` | Không có `email-error`; chỉ hiện "Invalid email or password" |
 | BUG-006 | Liên hệ | Đã chọn Subject "Customer service" vẫn báo "Subject is required", không gửi được | `tests/ui/test_shop.py::test_contact_empty_attachment_is_sent` | Thông báo thực tế: `Subject is required` (mong đợi "Thanks for your message!") |
+| BUG-007 | Giỏ hàng | Thêm vào giỏ thành công (badge tăng) nhưng toast báo "Oeps, something went wrong." | `tests/ui/test_smoke.py::test_add_claw_hammer_to_cart` (sau khi siết assertion kiểm nội dung toast) | `unexpected value " Oeps, something went wrong. "` (mong đợi "Product added to shopping cart.") |
 
 ## Không tính
 
@@ -31,7 +32,6 @@ Khác dữ liệu (không làm test đỏ, ghi để tham khảo): 26 sản ph�
 ## Ứng viên chưa có test (nếu muốn thêm, ngoài 6 lỗi trên)
 
 Tìm thấy khi dò tay trên https://with-bugs.practicesoftwaretesting.com, chưa có test nào bắt:
-- Toast khi thêm vào giỏ là "Oeps, something went wrong." dù badge vẫn tăng.
 - Nút +/- số lượng ở trang chi tiết không đổi giá trị.
 - Dropdown Subject có mục "Error 101: Subject not found", "Error 202: Translation error".
 - Menu user hiện "User Data not found"; Profile đảo first/last name.

@@ -30,10 +30,12 @@ def test_search_pliers(page: Page):
 def test_add_claw_hammer_to_cart(page: Page):
     """Goal: adding a product with quantity 3 updates the cart badge.
     Precondition: home page is open, cart is empty.
-    Expected: the cart badge in the menu shows 3.
+    Expected: the success toast "Product added to shopping cart." and the cart badge shows 3.
     """
     product = HomePage(page).open().open_product("Claw Hammer").add_to_cart(3)
 
+    # Check the text, not just that a toast appeared: an error toast is also an alert.
+    expect(product.toast.first).to_have_text("Product added to shopping cart.")
     expect(product.cart_quantity).to_have_text("3")
 
 
