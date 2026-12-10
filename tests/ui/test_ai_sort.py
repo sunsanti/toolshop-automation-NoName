@@ -15,7 +15,7 @@ def test_sort_products_by_name_ascending(page):
 
     home.sort_by("name,asc")
     expect(home.sort_select).to_have_value("name,asc")
-    # Toolshop adds this marker once the sorted list is rendered; no sleep, no polling JS.
+    # Toolshop adds this marker once the sorted list is rendered: wait on it, no polling JS.
     expect(home.sorting_completed).to_be_attached()
 
     names = home.product_names.all_inner_texts()

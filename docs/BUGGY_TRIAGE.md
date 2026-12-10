@@ -29,7 +29,7 @@ Chạy lại ở máy trên site công khai (02/12/2026, Chromium): PROD 32 pass
 
 Khác dữ liệu (không làm test đỏ, ghi để tham khảo): 26 sản phẩm thay vì 50, id là số, brand tên `Brand name 1..10`.
 
-## Ứng viên chưa có test (nếu muốn thêm, ngoài 6 lỗi trên)
+## Ứng viên chưa có test (nếu muốn thêm, ngoài 7 lỗi trên)
 
 Tìm thấy khi dò tay trên https://with-bugs.practicesoftwaretesting.com, chưa có test nào bắt:
 - Nút +/- số lượng ở trang chi tiết không đổi giá trị.
